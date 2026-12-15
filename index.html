@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SIMA Cítricos · Cobrar con CoDi (demo Hackatón México 2026)</title>
+<meta name="description" content="Demo pública SIMA Cítricos + CoDi: el productor cobra su venta de cítricos con QR CoDi, sin efectivo.">
+<style>
+  :root{
+    --verde:#1b7a43; --verde-osc:#0f5132; --lima:#a8d93a; --naranja:#ef6c00;
+    --fondo:#f4f8f0; --tarjeta:#ffffff; --texto:#17251b; --suave:#5a6b5e;
+    --borde:#d9e6d2; --rojo:#b3261e;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    background:var(--fondo);color:var(--texto)}
+  .wrap{max-width:560px;margin:0 auto;padding:16px 16px 40px}
+  header{display:flex;align-items:center;gap:12px;padding:10px 0 4px}
+  header img{width:64px;height:64px;object-fit:contain}
+  h1{font-size:1.45rem;margin:0;line-height:1.15}
+  h1 .codi{color:var(--verde)}
+  .sub{color:var(--suave);margin:2px 0 0;font-size:.95rem}
+  .globo{background:#fff;border:2px solid var(--borde);border-radius:16px;
+    padding:12px 14px;font-size:1.05rem;margin:14px 0}
+  .paso{font-weight:700;margin:22px 0 10px;font-size:1.1rem}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  button{font:inherit;cursor:pointer}
+  .citrico{background:var(--tarjeta);border:3px solid var(--borde);border-radius:18px;
+    padding:16px 10px;font-size:1.15rem;font-weight:700;min-height:92px}
+  .citrico small{display:block;font-weight:500;color:var(--suave);font-size:.9rem;margin-top:4px}
+  .citrico.activo{border-color:var(--verde);background:#eaf6e3}
+  .kilos{display:flex;flex-wrap:wrap;gap:10px}
+  .kilo{background:var(--tarjeta);border:3px solid var(--borde);border-radius:999px;
+    padding:12px 20px;font-size:1.1rem;font-weight:700}
+  .kilo.activo{border-color:var(--verde);background:#eaf6e3}
+  .fila{display:flex;gap:12px;margin-top:12px}
+  .campo{flex:1;background:var(--tarjeta);border:2px solid var(--borde);
+    border-radius:14px;padding:10px 12px}
+  .campo label{display:block;font-size:.85rem;color:var(--suave);font-weight:600}
+  .campo input{width:100%;border:0;font-size:1.4rem;font-weight:700;background:transparent;color:var(--texto)}
+  .campo input:focus{outline:2px solid var(--lima);border-radius:6px}
+  .total{background:var(--verde-osc);color:#fff;border-radius:18px;
+    padding:16px;margin-top:18px;text-align:center}
+  .total .monto{font-size:2.4rem;font-weight:800;line-height:1.1}
+  .total .detalle{opacity:.9}
+  .cobrar{width:100%;margin-top:14px;background:var(--verde);color:#fff;border:0;
+    border-radius:18px;padding:20px;font-size:1.35rem;font-weight:800}
+  .cobrar:disabled{background:#9db8a6;cursor:wait}
+  .aviso{font-size:.9rem;color:var(--suave);margin-top:10px;text-align:center}
+  .aviso.error{color:var(--rojo);font-weight:600}
+  #panelQr{display:none;background:var(--tarjeta);border:3px solid var(--borde);
+    border-radius:20px;padding:18px;margin-top:20px;text-align:center}
+  #panelQr h2{margin:0 0 4px;font-size:1.25rem}
+  .qrMarco{position:relative;display:inline-block;margin:10px auto}
+  .qrMarco img,.qrMarco canvas{width:260px;height:260px;max-width:80vw;max-height:80vw}
+  .selloDemo{position:absolute;inset:auto 0 38% 0;background:rgba(239,108,0,.94);
+    color:#fff;font-weight:800;font-size:1.5rem;letter-spacing:.15em;padding:6px 0;
+    transform:rotate(-8deg)}
+  .estado{font-size:1.1rem;font-weight:700;margin:8px 0}
+  .estado.pagado{color:var(--verde)}
+  .secundario{background:#fff;border:3px solid var(--verde);color:var(--verde-osc);
+    border-radius:14px;padding:14px 18px;font-size:1.05rem;font-weight:700;width:100%;margin-top:10px}
+  footer{margin-top:28px;color:var(--suave);font-size:.88rem;text-align:center;line-height:1.5}
+  .modo{display:inline-block;border-radius:999px;padding:4px 12px;font-weight:700;font-size:.85rem}
+  .modo.sim{background:#fdeeda;color:#8a4b00}
+  .modo.real{background:#eaf6e3;color:var(--verde-osc)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <img src="data:image/webp;base64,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" alt="Simón el limón, mascota de SIMA Cítricos">
+    <div>
+      <h1>SIMA Cítricos · Cobrar con <span class="codi">CoDi</span></h1>
+      <p class="sub">El productor vende, el comprador paga con QR. Sin efectivo.</p>
+    </div>
+  </header>
+
+  <p class="globo" id="globo">¡Hola! Soy Simón 🍋 Toca tu cítrico, los kilos y cobra. Así de fácil.</p>
+  <p style="text-align:center"><span class="modo sim" id="modo">Modo simulación</span></p>
+
+  <p class="paso">1. ¿Qué cítrico vendiste?</p>
+  <div class="grid" id="citricos"></div>
+
+  <p class="paso">2. ¿Cuántos kilos?</p>
+  <div class="kilos" id="kilosRapidos"></div>
+  <div class="fila">
+    <div class="campo">
+      <label for="kilos">Kilos</label>
+      <input id="kilos" type="number" inputmode="decimal" min="0" step="any" value="200">
+    </div>
+    <div class="campo">
+      <label for="precio">Precio por kilo ($)</label>
+      <input id="precio" type="number" inputmode="decimal" min="0" step="any" value="18.17">
+    </div>
+  </div>
+  <p class="aviso" id="notaPrecio">Limón: último cierre SIMA $18.17/kg (8 dic 2026). Puedes cambiar el precio.</p>
+
+  <div class="total">
+    <div class="detalle" id="detalleTotal">200 kg de limón persa × $18.17</div>
+    <div class="monto" id="montoTotal">$3,634.00</div>
+  </div>
+
+  <button class="cobrar" id="btnCobrar">Cobrar con CoDi</button>
+  <p class="aviso" id="aviso">Límite CoDi: $1 a $12,500 por cobro. El QR vence en 1 hora.</p>
+
+  <section id="panelQr" aria-live="polite">
+    <h2 id="tituloQr">Escanea para pagar</h2>
+    <p class="sub" id="conceptoQr"></p>
+    <div class="qrMarco" id="qrMarco"></div>
+    <p class="estado" id="estado">Esperando pago…</p>
+    <p class="sub" id="cuentaRegresiva"></p>
+    <button class="secundario" id="btnSimularPago">Simular pago recibido</button>
+    <button class="secundario" id="btnNuevaVenta">Nueva venta</button>
+  </section>
+
+  <footer>
+    SIMA Cítricos · Martínez de la Torre, Veracruz<br>
+    Demo para el Hackatón México 2026 (Pey + CoDi de Banxico).<br>
+    En modo simulación el QR es de ejemplo y no mueve dinero.
+  </footer>
+</div>
+
+<script>
+"use strict";
+// === Configuración =====================================================
+// Cuando la Edge Function «crear-cobro» esté desplegada, pega aquí su URL:
+//   const EDGE_FUNCTION_URL = "https://<proyecto>.supabase.co/functions/v1/crear-cobro";
+// También se puede pasar por la dirección: index.html?fn=<url>
+// Sin URL, la demo corre en modo simulación (QR de ejemplo, sin dinero real).
+const EDGE_FUNCTION_URL = new URLSearchParams(location.search).get("fn") || "";
+
+const CITRICOS = [
+  { id: "limon",    nombre: "Limón persa", emoji: "🍋", precio: 18.17,
+    nota: "Limón: último cierre SIMA $18.17/kg (8 dic 2026). Puedes cambiar el precio." },
+  { id: "naranja",  nombre: "Naranja",     emoji: "🍊", precio: 9.50,
+    nota: "Naranja: precio de ejemplo. Ajústalo al precio acordado." },
+  { id: "toronja",  nombre: "Toronja",     emoji: "🟠", precio: 12.00,
+    nota: "Toronja: precio de ejemplo. Ajústalo al precio acordado." },
+  { id: "mandarina",nombre: "Mandarina",   emoji: "🍊", precio: 14.00,
+    nota: "Mandarina: precio de ejemplo. Ajústalo al precio acordado." },
+];
+const KILOS_RAPIDOS = [20, 50, 100, 200, 500];
+
+let citrico = CITRICOS[0];
+let temporizador = null;
+
+const $ = (id) => document.getElementById(id);
+const fmt = (n) => "$" + n.toLocaleString("es-MX", {minimumFractionDigits:2, maximumFractionDigits:2});
+
+function total() {
+  const kilos = parseFloat($("kilos").value) || 0;
+  const precio = parseFloat($("precio").value) || 0;
+  return { kilos, precio, monto: Math.round(kilos * precio * 100) / 100 };
+}
+
+function refrescar() {
+  const { kilos, precio, monto } = total();
+  $("detalleTotal").textContent = kilos + " kg de " + citrico.nombre.toLowerCase() + " × " + fmt(precio);
+  $("montoTotal").textContent = fmt(monto);
+  document.querySelectorAll(".citrico").forEach(b =>
+    b.classList.toggle("activo", b.dataset.id === citrico.id));
+  document.querySelectorAll(".kilo").forEach(b =>
+    b.classList.toggle("activo", Number(b.dataset.kilos) === kilos));
+}
+
+function aviso(texto, esError) {
+  $("aviso").textContent = texto;
+  $("aviso").classList.toggle("error", !!esError);
+}
+
+// QR de ejemplo para simulación: patrón determinista, NO es un QR CoDi válido.
+function dibujarQrDemo(semillaTexto) {
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = 260;
+  const ctx = canvas.getContext("2d");
+  const n = 29, celda = 260 / n;
+  let semilla = 0;
+  for (const c of semillaTexto) semilla = (semilla * 31 + c.charCodeAt(0)) >>> 0;
+  const azar = () => { semilla = (semilla * 1103515245 + 12345) >>> 0; return semilla / 4294967296; };
+  ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, 260, 260);
+  ctx.fillStyle = "#17251b";
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++)
+    if (azar() > 0.52) ctx.fillRect(x * celda, y * celda, celda, celda);
+  const ojo = (x, y) => {
+    ctx.fillStyle = "#17251b"; ctx.fillRect(x*celda, y*celda, celda*7, celda*7);
+    ctx.fillStyle = "#fff";    ctx.fillRect((x+1)*celda, (y+1)*celda, celda*5, celda*5);
+    ctx.fillStyle = "#17251b"; ctx.fillRect((x+2)*celda, (y+2)*celda, celda*3, celda*3);
+  };
+  ojo(0,0); ojo(n-7,0); ojo(0,n-7);
+  return canvas;
+}
+
+function mostrarQr({ imagenBase64, concepto, esDemo }) {
+  const marco = $("qrMarco");
+  marco.innerHTML = "";
+  if (imagenBase64) {
+    const img = document.createElement("img");
+    img.alt = "Código QR CoDi para pagar";
+    img.src = imagenBase64.startsWith("data:")
+      ? imagenBase64
+      : "data:image/png;base64," + imagenBase64;
+    marco.appendChild(img);
+  } else {
+    marco.appendChild(dibujarQrDemo(concepto + Date.now()));
+    const sello = document.createElement("div");
+    sello.className = "selloDemo";
+    sello.textContent = "DEMO";
+    marco.appendChild(sello);
+  }
+  $("conceptoQr").textContent = concepto;
+  $("estado").textContent = "Esperando pago…";
+  $("estado").classList.remove("pagado");
+  $("btnSimularPago").style.display = esDemo ? "" : "none";
+  $("panelQr").style.display = "block";
+  $("panelQr").scrollIntoView({ behavior: "smooth", block: "center" });
+
+  clearInterval(temporizador);
+  let quedan = 3600;
+  const pintar = () => {
+    const m = String(Math.floor(quedan / 60)).padStart(2, "0");
+    const s = String(quedan % 60).padStart(2, "0");
+    $("cuentaRegresiva").textContent = "Este QR vence en " + m + ":" + s;
+    if (quedan-- <= 0) {
+      clearInterval(temporizador);
+      $("estado").textContent = "QR vencido. Genera uno nuevo.";
+    }
+  };
+  pintar();
+  temporizador = setInterval(pintar, 1000);
+}
+
+async function cobrar() {
+  const { kilos, precio, monto } = total();
+  if (!(monto >= 1 && monto <= 12500)) {
+    aviso("El monto debe estar entre $1 y $12,500 (límite CoDi). Ajusta kilos o precio.", true);
+    return;
+  }
+  const concepto = ("Venta " + citrico.nombre + " " + kilos + " kg").slice(0, 40);
+  const btn = $("btnCobrar");
+  btn.disabled = true;
+  btn.textContent = "Generando QR…";
+  aviso("Límite CoDi: $1 a $12,500 por cobro. El QR vence en 1 hora.", false);
+
+  try {
+    if (!EDGE_FUNCTION_URL) {
+      // Modo simulación: sin llave de Pey, sin dinero real.
+      await new Promise(r => setTimeout(r, 600));
+      mostrarQr({ imagenBase64: null, concepto: concepto + " · " + fmt(monto), esDemo: true });
+      $("globo").textContent = "Este es un QR de ejemplo 🍋 Con la cuenta de Pey activa, aquí sale el QR CoDi real.";
+    } else {
+      const res = await fetch(EDGE_FUNCTION_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          amount: monto, concept: concepto,
+          citrico: citrico.id, kilos, precioKg: precio,
+          ventaId: "venta-" + Date.now(),
+        }),
+      });
+      const datos = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(datos.error || ("Error " + res.status));
+      mostrarQr({
+        imagenBase64: datos.qrImage,
+        concepto: concepto + " · " + fmt(monto) + " · Ref. " + datos.numRef,
+        esDemo: false,
+      });
+      $("globo").textContent = "¡QR listo! 🍋 El comprador lo escanea con su app bancaria (CoDi).";
+    }
+  } catch (e) {
+    aviso("No se pudo generar el QR: " + e.message, true);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "Cobrar con CoDi";
+  }
+}
+
+// Construcción de botones grandes (respuesta rápida: tocar, no escribir).
+for (const c of CITRICOS) {
+  const b = document.createElement("button");
+  b.className = "citrico";
+  b.dataset.id = c.id;
+  b.innerHTML = c.emoji + " " + c.nombre + "<small>" + fmt(c.precio) + " / kg</small>";
+  b.addEventListener("click", () => {
+    citrico = c;
+    $("precio").value = c.precio;
+    $("notaPrecio").textContent = c.nota;
+    refrescar();
+  });
+  $("citricos").appendChild(b);
+}
+for (const k of KILOS_RAPIDOS) {
+  const b = document.createElement("button");
+  b.className = "kilo";
+  b.dataset.kilos = k;
+  b.textContent = k + " kg";
+  b.addEventListener("click", () => { $("kilos").value = k; refrescar(); });
+  $("kilosRapidos").appendChild(b);
+}
+$("kilos").addEventListener("input", refrescar);
+$("precio").addEventListener("input", refrescar);
+$("btnCobrar").addEventListener("click", cobrar);
+$("btnSimularPago").addEventListener("click", () => {
+  clearInterval(temporizador);
+  $("estado").textContent = "✅ ¡Pagado! (simulación)";
+  $("estado").classList.add("pagado");
+  $("cuentaRegresiva").textContent = "En el cobro real, Pey avisa por webhook y la venta se marca pagada sola.";
+  $("globo").textContent = "¡Venta cobrada sin efectivo! 🎉 Así se vería en campo.";
+});
+$("btnNuevaVenta").addEventListener("click", () => {
+  clearInterval(temporizador);
+  $("panelQr").style.display = "none";
+  window.scrollTo({ top: 0, behavior: "smooth" });
+});
+
+if (EDGE_FUNCTION_URL) {
+  $("modo").textContent = "Modo real · CoDi";
+  $("modo").className = "modo real";
+}
+refrescar();
+</script>
+</body>
+</html>
