@@ -91,14 +91,14 @@
     </div>
     <div class="campo">
       <label for="precio">Precio por kilo ($)</label>
-      <input id="precio" type="number" inputmode="decimal" min="0" step="any" value="18.17">
+      <input id="precio" type="number" inputmode="decimal" min="0" step="any" value="17.03">
     </div>
   </div>
-  <p class="aviso" id="notaPrecio">Limón: último cierre SIMA $18.17/kg (8 dic 2026). Puedes cambiar el precio.</p>
+  <p class="aviso" id="notaPrecio">Limón Persa: precio de hoy en SIMA $17.03/kg (15 dic 2026, 29 reportes)</p>
 
   <div class="total">
-    <div class="detalle" id="detalleTotal">200 kg de limón persa × $18.17</div>
-    <div class="monto" id="montoTotal">$3,634.00</div>
+    <div class="detalle" id="detalleTotal">200 kg de limón persa × $17.03</div>
+    <div class="monto" id="montoTotal">$3,406.00</div>
   </div>
 
   <button class="cobrar" id="btnCobrar">Cobrar con CoDi</button>
@@ -131,8 +131,8 @@
 const EDGE_FUNCTION_URL = new URLSearchParams(location.search).get("fn") || "";
 
 const CITRICOS = [
-  { id: "limon",    nombre: "Limón persa", emoji: "🍋", precio: 18.17,
-    nota: "Limón: último cierre SIMA $18.17/kg (8 dic 2026). Puedes cambiar el precio." },
+  { id: "limon",    nombre: "Limón persa", emoji: "🍋", precio: 17.03,
+    nota: "Limón Persa: precio de hoy en SIMA $17.03/kg (15 dic 2026, 29 reportes)" },
   { id: "naranja",  nombre: "Naranja",     emoji: "🍊", precio: 9.50,
     nota: "Naranja: precio de ejemplo. Ajústalo al precio acordado." },
   { id: "toronja",  nombre: "Toronja",     emoji: "🟠", precio: 12.00,
